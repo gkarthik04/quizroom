@@ -1,4 +1,6 @@
-"""Teacher pages: login, dashboard, test editor."""
+"""Teacher pages: login, dashboard, test editor, results."""
+import time
+from collections import defaultdict, deque
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import RedirectResponse
 from sqlalchemy import select
@@ -27,6 +29,17 @@ def own_test_or_404(db: Session, teacher: Teacher, test_id: int):
 
 # ---------- login ----------
 
+# Simple brute-force guard: max 10 failed logins per IP in 15 minutes (kept in memory).
+MAX_FAILS, WINDOW_SECONDS = 10, 15 * 60
+_failed_logins: dict[str, deque] = defaultdict(deque)
+
+
+def _too_many_failures(ip: str) -> bool:
+    fails = _failed_logins[ip]
+    while fails and fails[0] < time.monotonic() - WINDOW_SECONDS:
+        fails.popleft()
+    return len(fails) >= MAX_FAILS
+
 @router.get("/login")
 def login_page(request: Request):
     if request.session.get("teacher_id"):
@@ -39,8 +52,13 @@ async def login(request: Request, db: Session = Depends(get_db)):
     form = await request.form()
     email = str(form.get("email", "")).strip().lower()
     password = str(form.get("password", ""))
+    ip = request.client.host if request.client else "unknown"
+    if _too_many_failures(ip):
+        return render(request, "login.html", status_code=429, email=email,
+                      error="Too many failed attempts. Please wait 15 minutes and try again.")
     teacher = db.scalar(select(Teacher).where(Teacher.email == email))
     if teacher is None or not verify_password(password, teacher.password_hash):
+        _failed_logins[ip].append(time.monotonic())
         return render(request, "login.html", status_code=401, email=email, error="Wrong email or password.")
     request.session.clear()  # fresh session on login
     request.session["teacher_id"] = teacher.id

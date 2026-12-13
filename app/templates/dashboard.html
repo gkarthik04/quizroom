@@ -29,7 +29,8 @@
         <div class="row-actions">
           <a class="btn small" href="/teacher/tests/{{ t.id }}/edit">Edit</a>
           <a class="btn small secondary" href="/teacher/tests/{{ t.id }}/results">Results</a>
-          {% if t.is_published %}<button class="btn small secondary" type="button" data-copy="{{ r.student_link }}">Copy student link</button>{% endif %}
+          {% if t.is_published %}<button class="btn small secondary" type="button" data-copy="{{ r.student_link }}">Copy student link</button>
+          {% else %}<span class="muted small hint">Review &amp; publish to share</span>{% endif %}
         </div>
       </article>
       {% endfor %}

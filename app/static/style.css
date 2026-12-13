@@ -205,3 +205,15 @@ legend { font-weight: 600; font-size: .9rem; margin-bottom: 6px; }
 .q-text { flex: 1; font-weight: 500; }
 .q-result p { margin: 6px 0 0; }
 .narrow-field { max-width: 520px; margin: 12px auto; }
+
+/* polish */
+h1, h2, .q-text, .take-q legend { overflow-wrap: anywhere; }
+a:focus-visible, button:focus-visible, .btn:focus-visible, summary:focus-visible {
+  outline: 3px solid #a5b4fc; outline-offset: 2px; border-radius: 8px; }
+.choice:has(input:focus-visible) { outline: 3px solid #a5b4fc; outline-offset: 1px; }
+.hint { align-self: center; }
+.students-note { margin-top: 28px; }
+/* grid/flex children may shrink below their content (long URLs scroll inside their box instead) */
+.dash-grid > *, .results-grid > *, .test-main { min-width: 0; }
+.test-main { flex: 1 1 240px; }
+@media (max-width: 520px) { .row-actions .btn { flex: 1 1 auto; } }

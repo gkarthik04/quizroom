@@ -1,4 +1,5 @@
 """QuizRoom web app: FastAPI web pages + the MCP server at /mcp, in one process."""
+import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
@@ -45,6 +46,18 @@ app.add_middleware(
     https_only=config.BASE_URL.startswith("https://"),
     max_age=14 * 24 * 3600,
 )
+
+
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    # Attempt links contain a secret token: never send our URLs to other sites as a Referer.
+    response.headers.setdefault("Referrer-Policy", "same-origin")
+    return response
+
+
 app.mount("/static", StaticFiles(directory=str(config.APP_DIR / "static")), name="static")
 app.include_router(teacher_router)
 app.include_router(student_router)
@@ -68,6 +81,13 @@ def http_error(request: Request, exc: StarletteHTTPException):
                       message="We couldn't find that page. Check the link and try again.")
     return render(request, "error.html", status_code=exc.status_code, title="Something went wrong",
                   message=str(exc.detail))
+
+
+@app.exception_handler(Exception)
+def server_error(request: Request, exc: Exception):
+    logging.getLogger("quizroom").exception("Unhandled error on %s", request.url.path)
+    return render(request, "error.html", status_code=500, title="Something went wrong",
+                  message="Sorry, that didn't work. Please try again in a moment.")
 
 
 @app.get("/health")

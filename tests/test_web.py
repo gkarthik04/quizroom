@@ -157,3 +157,15 @@ def test_results_empty_state_and_access(client):
     client.post("/logout", data={"csrf_token": token(client.get("/teacher").text)})
     login(client, "other2@test.local", "pw")
     assert client.get(f"/teacher/tests/{new_id}/results").status_code == 404
+
+
+def test_security_headers_and_login_throttle(client):
+    r = client.get("/")
+    assert r.headers["referrer-policy"] == "same-origin"
+    assert r.headers["x-frame-options"] == "DENY"
+    from app import routes_teacher
+    routes_teacher._failed_logins.clear()
+    for _ in range(routes_teacher.MAX_FAILS):
+        assert login(client, password="wrong").status_code == 401
+    assert login(client).status_code == 429  # locked out, even with the right password
+    routes_teacher._failed_logins.clear()

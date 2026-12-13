@@ -83,3 +83,16 @@
   <button class="linklike danger-text" type="submit">Delete this test</button>
 </form>
 {% endblock %}
+
+{% block scripts %}
+<script>
+  // Warn before leaving the page with unsaved edits.
+  (function () {
+    var form = document.getElementById("editor"), dirty = {{ 'true' if error else 'false' }};
+    form.addEventListener("input", function () { dirty = true; });
+    form.addEventListener("change", function () { dirty = true; });
+    form.addEventListener("submit", function () { dirty = false; });
+    window.addEventListener("beforeunload", function (e) { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
+  })();
+</script>
+{% endblock %}

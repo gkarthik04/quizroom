@@ -78,6 +78,8 @@ def flash(request: Request, message: str, kind: str = "ok") -> None:
 
 
 def pop_flash(request: Request):
+    if "session" not in request.scope:  # e.g. the 500 page, rendered outside the session middleware
+        return None
     return request.session.pop("flash", None)
 
 
