@@ -8,8 +8,8 @@ through an MCP server. QuizRoom hosts the test, times it, grades it, and shows t
 Students don't need Claude or an account: they just open a link.
 
 - **Live app:** https://quizroom-production-854e77ee.up.railway.app
-- **Demo login:** `DEMO_EMAIL_HERE` / `DEMO_PASSWORD_HERE`
-- **MCP connector URL (demo teacher):** `https://quizroom-production-854e77ee.up.railway.app/mcp?key=DEMO_MCP_KEY_HERE`
+- **Demo login:** `demo@quizroom.app` / `hotbox@123`
+- **MCP connector URL (demo teacher):** `https://quizroom-production-854e77ee.up.railway.app/mcp?key=B6ujx8Rj2LXkPFWjGss5rXxzlMF6Qqd5`
 
 There is **no AI inside the app**: no AI SDK, model or API key. Claude only talks to QuizRoom
 from the outside, through the MCP tools. Grading and analytics are plain Python.
