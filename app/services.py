@@ -230,3 +230,121 @@ def compute_results(test: Test) -> dict:
         "per_topic": per_topic,
         "weakest_topics": weakest,
     }
+
+
+# ---------- editor ----------
+
+def test_to_draft(test: Test) -> dict:
+    """The shape the editor template renders (from the database, or from a submitted form)."""
+    return {
+        "title": test.title,
+        "subject": test.subject,
+        "duration_minutes": test.duration_minutes,
+        "questions": [{"id": q.id, "text": q.text, "options": list(q.options), "correct_index": q.correct_index,
+                       "explanation": q.explanation, "topic": q.topic} for q in test.questions],
+        "new": {"text": "", "options": ["", "", "", ""], "correct_index": 0, "explanation": "", "topic": ""},
+    }
+
+
+def draft_from_form(test: Test, form) -> dict:
+    """Read the editor form. Questions come back in the order the teacher sees them."""
+    def to_int(value, default=None):
+        try:
+            return int(value)
+        except (TypeError, ValueError):
+            return default
+
+    def read_q(prefix: str) -> dict:
+        return {
+            "text": form.get(f"{prefix}-text", ""),
+            "options": [form.get(f"{prefix}-opt{i}", "") for i in range(4)],
+            "correct_index": to_int(form.get(f"{prefix}-correct"), -1),
+            "explanation": form.get(f"{prefix}-explanation", ""),
+            "topic": form.get(f"{prefix}-topic", ""),
+        }
+
+    by_id = {q.id: q for q in test.questions}
+    questions = [{"id": q.id, **read_q(f"q{q.id}")} for q in test.questions]
+    # Keep the order of the form (ids listed in the hidden "order" field), ignoring unknown ids.
+    order = [to_int(x) for x in str(form.get("order", "")).split(",")]
+    order = [i for i in order if i in by_id]
+    if sorted(order) == sorted(by_id):
+        rank = {qid: n for n, qid in enumerate(order)}
+        questions.sort(key=lambda q: rank[q["id"]])
+    return {
+        "title": form.get("title", ""),
+        "subject": form.get("subject", ""),
+        "duration_minutes": to_int(form.get("duration_minutes"), form.get("duration_minutes")),
+        "questions": questions,
+        "new": read_q("new"),
+    }
+
+
+def _new_is_blank(new: dict) -> bool:
+    return not new["text"].strip() and not any(o.strip() for o in new["options"]) \
+        and not new["explanation"].strip() and not new["topic"].strip()
+
+
+def apply_editor(db: Session, test: Test, draft: dict, action: str) -> str:
+    """Validate the whole form, save it, then do the button's action.
+
+    Nothing is written unless everything is valid (raises ValidationError).
+    action: "save", "publish", "unpublish", "up:<id>", "down:<id>", "delete:<id>".
+    Returns a short message for the teacher.
+    """
+    verb, _, target = action.partition(":")
+    target_id = int(target) if target.isdigit() else None
+    if verb in ("up", "down", "delete") and target_id not in {q["id"] for q in draft["questions"]}:
+        raise ValidationError("That question no longer exists. Reload the page.")
+
+    title, subject, duration = validate_test_fields(draft["title"], draft["subject"], draft["duration_minutes"])
+
+    # Validate every question that will remain (a question being deleted may be half-edited: skip it).
+    keep = [q for q in draft["questions"] if not (verb == "delete" and q["id"] == target_id)]
+    cleaned = {}
+    for n, q in enumerate(keep, start=1):
+        cleaned[q["id"]] = validate_question(q, n)
+    new_q = None
+    if not _new_is_blank(draft["new"]):
+        new_q = validate_question(draft["new"], len(keep) + 1)
+        if len(keep) + 1 > MAX_QUESTIONS:
+            raise ValidationError(f"A test can have at most {MAX_QUESTIONS} questions.")
+
+    order = [q["id"] for q in keep]
+    if verb in ("up", "down"):
+        i = order.index(target_id)
+        j = i - 1 if verb == "up" else i + 1
+        if 0 <= j < len(order):
+            order[i], order[j] = order[j], order[i]
+
+    if verb == "publish" and not (order or new_q):
+        raise ValidationError("Add at least one question before publishing.")
+
+    # --- everything is valid: write it ---
+    test.title, test.subject, test.duration_minutes = title, subject, duration
+    by_id = {q.id: q for q in test.questions}
+    if verb == "delete":
+        doomed = by_id.pop(target_id)
+        test.questions.remove(doomed)
+        db.delete(doomed)
+    for position, qid in enumerate(order, start=1):
+        q = by_id[qid]
+        for field, value in cleaned[qid].items():
+            setattr(q, field, value)
+        q.position = position
+    if new_q:
+        test.questions.append(Question(position=len(order) + 1, **new_q))
+    if verb == "publish":
+        test.is_published = True
+    elif verb == "unpublish":
+        test.is_published = False
+    db.flush()
+    test.questions.sort(key=lambda q: q.position)
+
+    return {
+        "publish": "Saved and published. Students can now open the link.",
+        "unpublish": "Saved. The test is now a draft; students cannot open it.",
+        "delete": "Question deleted.",
+        "up": "Question moved up.",
+        "down": "Question moved down.",
+    }.get(verb, "Question added and changes saved." if new_q else "Changes saved.")

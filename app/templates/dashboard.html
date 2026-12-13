@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · QuizRoom{% endblock %}
+{% block nav %}{% include "teacher_nav.html" %}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Your tests</h1>
+    <p class="muted">Hi {{ teacher.name }}. Ask Claude to create a test; it shows up here.</p>
+  </div>
+</div>
+
+<div class="dash-grid">
+  <section>
+    {% if rows %}
+    <div class="test-list">
+      {% for r in rows %}{% set t = r.test %}
+      <article class="card test-row">
+        <div class="test-main">
+          <h2><a href="/teacher/tests/{{ t.id }}/edit">{{ t.title }}</a></h2>
+          <p class="meta">
+            {% if t.is_published %}<span class="badge live">Published</span>{% else %}<span class="badge draft">Draft</span>{% endif %}
+            {% if t.subject %}<span>{{ t.subject }}</span> · {% endif %}
+            <span>{{ r.question_count }} question{{ '' if r.question_count == 1 else 's' }}</span> ·
+            <span>{{ t.duration_minutes }} min</span> ·
+            <span>{{ r.attempt_count }} submission{{ '' if r.attempt_count == 1 else 's' }}</span>
+          </p>
+          <p class="muted small">Created {{ t.created_at | local_time }}</p>
+        </div>
+        <div class="row-actions">
+          <a class="btn small" href="/teacher/tests/{{ t.id }}/edit">Edit</a>
+          <a class="btn small secondary" href="/teacher/tests/{{ t.id }}/results">Results</a>
+          {% if t.is_published %}<button class="btn small secondary" type="button" data-copy="{{ r.student_link }}">Copy student link</button>{% endif %}
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="card empty">
+      <h2>No tests yet</h2>
+      <p>Connect QuizRoom to Claude (see the box on the right), then ask something like:</p>
+      <p class="quote">“Create a 10-question Class 9 chemistry test on atoms and molecules, 20 minutes, in QuizRoom.”</p>
+    </div>
+    {% endif %}
+  </section>
+
+  <aside class="card connect">
+    <h2>Connect to Claude</h2>
+    <p class="small">Your personal connector URL. Keep it private: anyone with it can create tests in your account.</p>
+    <div class="copy-field">
+      <code id="mcp-url">{{ mcp_url }}</code>
+      <button class="btn small" type="button" data-copy="{{ mcp_url }}">Copy</button>
+    </div>
+    <ol class="small">
+      <li>In Claude, open <b>Settings → Connectors</b> (in the desktop app: <b>Plugins → Add → Add custom connector</b>).</li>
+      <li>Click <b>Add custom connector</b>, paste the URL above, name it <b>QuizRoom</b>. Leave OAuth empty.</li>
+      <li>In a new chat, turn QuizRoom on in the <b>+</b> menu.</li>
+      <li>Ask: <i>“Create a 10-question test on fractions for Class 6, 15 minutes.”</i></li>
+    </ol>
+    <p class="small muted">Then try: <i>“Which topics did my class struggle with?”</i></p>
+  </aside>
+</div>
+{% endblock %}

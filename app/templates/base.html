@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}QuizRoom{% endblock %}</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%234338ca'/><text x='16' y='22' font-size='17' text-anchor='middle' fill='white' font-family='Arial' font-weight='bold'>Q</text></svg>">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="/"><span class="logo">Q</span> QuizRoom</a>
+      <nav>{% block nav %}{% endblock %}</nav>
+    </div>
+  </header>
+  <main class="wrap">
+    {% set f = pop_flash(request) %}
+    {% if f %}<div class="flash {{ f.kind }}" role="status">{{ f.message }}</div>{% endif %}
+    {% block content %}{% endblock %}
+  </main>
+  <script>
+    // Copy buttons: <button data-copy="text">
+    document.addEventListener("click", function (e) {
+      var btn = e.target.closest("[data-copy]");
+      if (!btn) return;
+      navigator.clipboard.writeText(btn.dataset.copy).then(function () {
+        var old = btn.textContent; btn.textContent = "Copied!";
+        setTimeout(function () { btn.textContent = old; }, 1500);
+      });
+    });
+  </script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

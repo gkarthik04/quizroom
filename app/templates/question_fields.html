@@ -1,0 +1,25 @@
+{# Fields for one question. Needs: prefix (e.g. "q12" or "new"), q (dict), required (bool) #}
+<label>Question
+  <textarea name="{{ prefix }}-text" rows="2" {{ 'required' if required }}>{{ q.text }}</textarea>
+</label>
+<fieldset class="options">
+  <legend>Options <span class="muted small">(select the correct one)</span></legend>
+  {% for i in range(4) %}
+  <div class="option">
+    <input type="radio" id="{{ prefix }}-c{{ i }}" name="{{ prefix }}-correct" value="{{ i }}"
+           {{ 'checked' if q.correct_index == i }} {{ 'required' if required }}
+           aria-label="Option {{ 'ABCD'[i] }} is correct">
+    <label for="{{ prefix }}-c{{ i }}" class="opt-letter">{{ 'ABCD'[i] }}</label>
+    <input type="text" name="{{ prefix }}-opt{{ i }}" value="{{ q.options[i] }}" {{ 'required' if required }}
+           aria-label="Option {{ 'ABCD'[i] }}">
+  </div>
+  {% endfor %}
+</fieldset>
+<div class="two-col">
+  <label>Explanation <span class="muted small">(shown after submit)</span>
+    <textarea name="{{ prefix }}-explanation" rows="2">{{ q.explanation }}</textarea>
+  </label>
+  <label>Topic
+    <input type="text" name="{{ prefix }}-topic" value="{{ q.topic }}" placeholder="e.g. Refraction">
+  </label>
+</div>

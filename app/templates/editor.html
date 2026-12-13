@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Edit: {{ test.title }} · QuizRoom{% endblock %}
+{% block nav %}{% include "teacher_nav.html" %}{% endblock %}
+{% block content %}
+<p class="crumbs"><a href="/teacher">← All tests</a></p>
+<div class="page-head">
+  <div>
+    <h1>{{ test.title }}</h1>
+    <p class="meta">
+      {% if test.is_published %}<span class="badge live">Published</span>{% else %}<span class="badge draft">Draft</span>{% endif %}
+      <span>{{ draft.questions | length }} questions</span> · <a href="{{ results_url }}">Results ({{ attempt_count }})</a>
+    </p>
+  </div>
+</div>
+
+{% if error %}<div class="flash error" role="alert"><b>Not saved.</b> {{ error }}</div>{% endif %}
+
+<div class="card share">
+  {% if test.is_published %}
+    <div><b>Student link</b> <span class="muted small">Send this to your class.</span></div>
+    <div class="copy-field"><code>{{ student_link }}</code>
+      <button class="btn small" type="button" data-copy="{{ student_link }}">Copy</button></div>
+  {% else %}
+    <div><b>This test is a draft.</b> <span class="muted">Review the questions, then publish to get a working student link.</span></div>
+  {% endif %}
+</div>
+
+{% if attempt_count %}
+<div class="flash warn">{{ attempt_count }} student{{ '' if attempt_count == 1 else 's' }} already submitted. Edits apply to new attempts; old scores are not re-graded.</div>
+{% endif %}
+
+<form id="editor" method="post" action="/teacher/tests/{{ test.id }}/edit">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
+  {# Pressing Enter in a field submits the form's first button: make that "Save", not "Move up". #}
+  <button class="offscreen" name="action" value="save" tabindex="-1" aria-hidden="true">Save</button>
+  <input type="hidden" name="order" value="{{ draft.questions | map(attribute='id') | join(',') }}">
+
+  <section class="card">
+    <h2>Test details</h2>
+    <div class="three-col">
+      <label class="grow">Title <input type="text" name="title" value="{{ draft.title }}" required maxlength="200"></label>
+      <label>Subject <input type="text" name="subject" value="{{ draft.subject }}" maxlength="100"></label>
+      <label>Duration (minutes) <input type="number" name="duration_minutes" value="{{ draft.duration_minutes }}" min="1" max="300" required></label>
+    </div>
+  </section>
+
+  {% for q in draft.questions %}
+  <section class="card question" id="q{{ q.id }}">
+    <div class="q-head">
+      <h2>Question {{ loop.index }}</h2>
+      <div class="q-tools">
+        <button class="btn icon secondary" name="action" value="up:{{ q.id }}" formnovalidate {{ 'disabled' if loop.first }} title="Move up" aria-label="Move question {{ loop.index }} up">↑</button>
+        <button class="btn icon secondary" name="action" value="down:{{ q.id }}" formnovalidate {{ 'disabled' if loop.last }} title="Move down" aria-label="Move question {{ loop.index }} down">↓</button>
+        <button class="btn icon danger" name="action" value="delete:{{ q.id }}" formnovalidate title="Delete" aria-label="Delete question {{ loop.index }}"
+                onclick="return confirm('Delete question {{ loop.index }}?')">✕</button>
+      </div>
+    </div>
+    {% with prefix="q" ~ q.id, required=true %}{% include "question_fields.html" %}{% endwith %}
+  </section>
+  {% else %}
+  <div class="card empty"><p>No questions yet. Add one below, or ask Claude to add questions to this test.</p></div>
+  {% endfor %}
+
+  <details class="card add-q" {{ 'open' if not draft.questions or draft.new.text }}>
+    <summary><h2>+ Add a question</h2></summary>
+    <p class="muted small">Fill this in and press Save. Leave it empty to add nothing.</p>
+    {% with prefix="new", q=draft.new, required=false %}{% include "question_fields.html" %}{% endwith %}
+  </details>
+
+  <div class="savebar">
+    <button class="btn" name="action" value="save">Save changes</button>
+    {% if test.is_published %}
+      <button class="btn secondary" name="action" value="unpublish">Unpublish</button>
+    {% else %}
+      <button class="btn success" name="action" value="publish">Save &amp; publish</button>
+    {% endif %}
+  </div>
+</form>
+
+<form method="post" action="/teacher/tests/{{ test.id }}/delete" class="danger-zone"
+      onsubmit="return confirm('Delete this test and all its results? This cannot be undone.')">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
+  <button class="linklike danger-text" type="submit">Delete this test</button>
+</form>
+{% endblock %}
