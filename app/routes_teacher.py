@@ -4,7 +4,7 @@ from fastapi.responses import RedirectResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app import services
+from app import attempts, services
 from app.db import get_db
 from app.models import Teacher
 from app.security import verify_password
@@ -57,6 +57,9 @@ def logout(request: Request):
 @router.get("/teacher")
 def dashboard(request: Request, teacher: Teacher = Depends(current_teacher), db: Session = Depends(get_db)):
     base = services.base_url(str(request.base_url))
+    for test in teacher.tests:  # grade attempts whose time ran out without a submit
+        attempts.finalize_expired(db, test)
+    db.commit()
     rows = services.list_tests(db, teacher)
     for r in rows:
         r.update(services.links(r["test"], str(request.base_url)))

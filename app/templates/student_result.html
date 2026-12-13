@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Your result · {{ test.title }}{% endblock %}
+{% block content %}
+<div class="card result-head">
+  <p class="muted small">{{ test.title }}</p>
+  <h1>{{ attempt.student_name }}, you scored</h1>
+  <div class="bigscore">{{ attempt.score }} <span>/ {{ attempt.total }}</span></div>
+  <div class="bar" role="img" aria-label="{{ percent }} percent"><div style="width: {{ percent or 0 }}%"></div></div>
+  <p class="muted">{{ percent }}% · Roll {{ attempt.roll_no }} · Submitted {{ attempt.submitted_at | local_time }}</p>
+</div>
+
+<h2>Answers and explanations</h2>
+{% for row in rows %}{% set q = row.q %}{% set a = row.answer %}
+<article class="card review {{ 'right' if a.is_correct else 'wrong' }}">
+  <p class="review-q"><span class="mark" aria-hidden="true">{{ '✓' if a.is_correct else '✕' }}</span>
+    <b>{{ loop.index }}. {{ q.text }}</b></p>
+  <ul class="review-opts">
+    {% for opt in q.options %}
+    <li class="{{ 'correct' if loop.index0 == q.correct_index }} {{ 'picked' if a.chosen_index == loop.index0 }}">
+      <span class="letter">{{ 'ABCD'[loop.index0] }}</span> {{ opt }}
+      {% if loop.index0 == q.correct_index %}<span class="tag ok">Correct answer</span>{% endif %}
+      {% if a.chosen_index == loop.index0 and not a.is_correct %}<span class="tag bad">Your answer</span>{% endif %}
+      {% if a.chosen_index == loop.index0 and a.is_correct %}<span class="tag ok">Your answer</span>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% if a.chosen_index is none %}<p class="small muted">You did not answer this question.</p>{% endif %}
+  {% if q.explanation %}<p class="explain"><b>Why:</b> {{ q.explanation }}</p>{% endif %}
+</article>
+{% endfor %}
+{% endblock %}

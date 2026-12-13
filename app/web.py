@@ -68,8 +68,8 @@ def current_teacher(request: Request, db: Session = Depends(get_db)) -> Teacher:
     return teacher
 
 
-def render(request: Request, name: str, status_code: int = 200, **context):
-    return templates.TemplateResponse(request, name, context, status_code=status_code)
+def render(request: Request, template_name: str, status_code: int = 200, **context):
+    return templates.TemplateResponse(request, template_name, context, status_code=status_code)
 
 
 def flash(request: Request, message: str, kind: str = "ok") -> None:

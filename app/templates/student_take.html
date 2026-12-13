@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}{{ test.title }} · QuizRoom{% endblock %}
+{% block body_class %}taking{% endblock %}
+{% block content %}
+<div class="timerbar" id="timerbar">
+  <div>
+    <div class="small muted">{{ attempt.student_name }} · Roll {{ attempt.roll_no }}</div>
+    <div class="small"><span id="answered">0</span> / {{ test.questions | length }} answered · <span id="save-status" class="muted">Answers save automatically</span></div>
+  </div>
+  <div class="timer" id="timer" role="timer" aria-live="off" aria-label="Time left">--:--</div>
+</div>
+
+<h1>{{ test.title }}</h1>
+
+<form id="test-form" method="post" action="{{ base }}/submit">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
+  {% for q in test.questions %}
+  <fieldset class="card take-q">
+    <legend><span class="qnum">{{ loop.index }}.</span> {{ q.text }}</legend>
+    {% for opt in q.options %}
+    <label class="choice">
+      <input type="radio" name="q{{ q.id }}" value="{{ loop.index0 }}" data-qid="{{ q.id }}"
+             {{ 'checked' if saved.get(q.id) == loop.index0 }}>
+      <span class="letter">{{ 'ABCD'[loop.index0] }}</span>
+      <span>{{ opt }}</span>
+    </label>
+    {% endfor %}
+  </fieldset>
+  {% endfor %}
+  <div class="savebar"><button class="btn big" type="submit" id="submit-btn">Submit test</button></div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  var form = document.getElementById("test-form");
+  var timerEl = document.getElementById("timer");
+  var statusEl = document.getElementById("save-status");
+  var answeredEl = document.getElementById("answered");
+  var total = {{ test.questions | length }};
+  var csrf = form.querySelector("[name=csrf_token]").value;
+  // The server sent the seconds left; count down with the browser's monotonic clock
+  // (so a wrong clock on the student's phone does not matter). The server enforces the real deadline.
+  var endAt = performance.now() + {{ seconds_left }} * 1000;
+  var submitting = false;
+
+  function countAnswered() {
+    var names = {};
+    form.querySelectorAll("input[type=radio]:checked").forEach(function (r) { names[r.name] = 1; });
+    answeredEl.textContent = Object.keys(names).length;
+    return Object.keys(names).length;
+  }
+
+  function autoSubmit() {
+    if (submitting) return;
+    submitting = true;
+    statusEl.textContent = "Time is up. Submitting...";
+    form.submit();
+  }
+
+  function tick() {
+    var left = Math.max(0, Math.round((endAt - performance.now()) / 1000));
+    var m = Math.floor(left / 60), s = left % 60;
+    timerEl.textContent = m + ":" + (s < 10 ? "0" : "") + s;
+    timerEl.classList.toggle("low", left <= 60);
+    if (left <= 0) autoSubmit();
+  }
+  tick();
+  setInterval(tick, 250);
+
+  form.addEventListener("change", function (e) {
+    var r = e.target;
+    if (!r.dataset.qid) return;
+    countAnswered();
+    var body = new FormData();
+    body.append("csrf_token", csrf);
+    body.append("question_id", r.dataset.qid);
+    body.append("chosen_index", r.value);
+    statusEl.textContent = "Saving...";
+    fetch("{{ base }}/save", { method: "POST", body: body, credentials: "same-origin" })
+      .then(function (res) {
+        if (res.ok) { statusEl.textContent = "Saved ✓"; return; }
+        if (res.status === 409) { autoSubmit(); return; }  // server says time is up
+        statusEl.textContent = "Not saved. Check your connection.";
+      })
+      .catch(function () { statusEl.textContent = "Not saved. Check your connection."; });
+  });
+
+  form.addEventListener("submit", function (e) {
+    if (submitting) return;
+    var left = total - countAnswered();
+    if (left > 0 && !confirm(left + " question" + (left === 1 ? " is" : "s are") + " not answered. Submit anyway?")) {
+      e.preventDefault();
+      return;
+    }
+    submitting = true;
+  });
+  countAnswered();
+})();
+</script>
+{% endblock %}

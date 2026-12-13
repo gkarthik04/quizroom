@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}{{ test.title }} · QuizRoom{% endblock %}
+{% block content %}
+<div class="card narrow">
+  <p class="muted small">{{ test.subject or 'Test' }}</p>
+  <h1>{{ test.title }}</h1>
+  <ul class="facts">
+    <li><b>{{ test.questions | length }}</b> questions</li>
+    <li><b>{{ test.duration_minutes }}</b> minutes</li>
+    <li>Multiple choice</li>
+  </ul>
+  <p class="small muted">The timer starts when you press Start and keeps running even if you close the page.
+    Your answers save as you pick them. When time is up, the test submits itself.</p>
+  {% if error %}<div class="flash error" role="alert">{{ error }}</div>{% endif %}
+  <form method="post" action="/t/{{ test.share_code }}/start" class="stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
+    <label>Your name <input type="text" name="student_name" value="{{ name }}" required maxlength="120" autocomplete="name"></label>
+    <label>Roll number <input type="text" name="roll_no" value="{{ roll_no }}" required maxlength="50"></label>
+    <button class="btn big" type="submit">Start test</button>
+  </form>
+</div>
+{% endblock %}

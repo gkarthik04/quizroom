@@ -11,7 +11,7 @@ from mcp.server.mcpserver import Context, MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from pydantic import BaseModel, Field
 
-from app import services
+from app import attempts, services
 from app.db import session_scope
 from app.models import Teacher
 
@@ -153,6 +153,8 @@ def list_tests(ctx: Context) -> dict:
     """List the teacher's tests (newest first) with question counts, status and how many students have submitted."""
     with session_scope() as db:
         teacher = _teacher(db, ctx)
+        for test in teacher.tests:
+            attempts.finalize_expired(db, test)
         rows = services.list_tests(db, teacher)
         tests = [{
             **_summary(r["test"], ctx),
@@ -178,6 +180,7 @@ def get_results(
             test = services.get_own_test(db, teacher, test_id)
         except services.ValidationError as e:
             raise ToolError(str(e)) from e
+        attempts.finalize_expired(db, test)
         results = services.compute_results(test)
         out = {**_summary(test, ctx), **results}
     for row in out["leaderboard"]:

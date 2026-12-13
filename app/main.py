@@ -9,6 +9,7 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from app import config
 from app.mcp_server import mcp
+from app.routes_student import router as student_router
 from app.routes_teacher import router as teacher_router
 from app.seed import seed
 from app.web import CSRFError, LoginRequired, render
@@ -46,6 +47,7 @@ app.add_middleware(
 )
 app.mount("/static", StaticFiles(directory=str(config.APP_DIR / "static")), name="static")
 app.include_router(teacher_router)
+app.include_router(student_router)
 
 
 @app.exception_handler(LoginRequired)
