@@ -5,6 +5,7 @@ from fastapi import FastAPI
 from fastapi.responses import HTMLResponse
 
 from app.mcp_server import mcp
+from app.seed import seed
 
 # Build the MCP Starlette app. stateless_http=True: every request stands alone,
 # so restarts/redeploys never break Claude's connection. json_response=True:
@@ -20,6 +21,7 @@ mcp_app = mcp.streamable_http_app(
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    seed()  # create tables + demo teacher and sample test (safe to run on every start)
     # The MCP session manager must run for the whole life of the app.
     async with mcp.session_manager.run():
         yield
