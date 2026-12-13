@@ -8,11 +8,11 @@
   <a class="btn big" href="{{ '/teacher' if logged_in else '/login' }}">{{ 'Go to dashboard' if logged_in else 'Teacher login' }}</a>
 </section>
 <section class="steps">
-  <div class="card step"><span class="num">1</span><h3>Ask Claude</h3>
+  <div class="card step"><span class="step-num">1</span><h3>Ask Claude</h3>
     <p>“Make a 15-minute Class 8 test on light, 10 questions.” Claude writes it and saves it to your QuizRoom.</p></div>
-  <div class="card step"><span class="num">2</span><h3>Review &amp; share</h3>
+  <div class="card step"><span class="step-num">2</span><h3>Review &amp; share</h3>
     <p>Fix any question, then publish and send the link. Students just enter their name and roll number.</p></div>
-  <div class="card step"><span class="num">3</span><h3>See results</h3>
+  <div class="card step"><span class="step-num">3</span><h3>See results</h3>
     <p>Auto-graded on submit. Leaderboard, question-by-question accuracy and weakest topics.</p></div>
 </section>
 {% endblock %}

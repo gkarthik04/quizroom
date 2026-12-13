@@ -6,7 +6,8 @@ from sqlalchemy.orm import Session
 
 from app import attempts, services
 from app.db import get_db
-from app.models import Teacher
+from app.models import Teacher, utcnow
+from app.routes_student import attempt_url
 from app.security import verify_password
 from app.web import check_csrf, current_teacher, flash, render
 
@@ -120,3 +121,24 @@ def _editor(request, db, test, draft, error, status_code=200):
     attempt_count = sum(1 for a in test.attempts if a.submitted_at is not None)
     return render(request, "editor.html", status_code=status_code, test=test, draft=draft, error=error,
                   attempt_count=attempt_count, **services.links(test, str(request.base_url)))
+
+
+# ---------- results ----------
+
+@router.get("/teacher/tests/{test_id}/results")
+def results_page(test_id: int, request: Request, teacher: Teacher = Depends(current_teacher),
+                 db: Session = Depends(get_db)):
+    test = own_test_or_404(db, teacher, test_id)
+    if test is None:
+        return render(request, "error.html", status_code=404, title="Test not found",
+                      message="This test does not exist or belongs to another teacher.")
+    now = utcnow()
+    attempts.finalize_expired(db, test, now)  # grade attempts whose time ran out
+    db.commit()
+    results = services.compute_results(test)
+    by_id = {a.id: a for a in test.attempts}
+    for row in results["leaderboard"]:
+        row["answers_url"] = attempt_url(by_id[row["attempt_id"]], "/result")
+    in_progress = sum(1 for a in test.attempts if a.submitted_at is None)
+    return render(request, "results.html", test=test, r=results, in_progress=in_progress,
+                  **services.links(test, str(request.base_url)))

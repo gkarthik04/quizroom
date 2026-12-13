@@ -132,3 +132,28 @@ def test_cannot_open_another_teachers_test(client):
     login(client, "other@test.local", "pw")
     assert client.get(f"/teacher/tests/{sample_test_id()}/edit").status_code == 404
     assert "Class 8 Science" not in client.get("/teacher").text
+
+
+def test_results_page(client):
+    login(client)
+    page = client.get(f"/teacher/tests/{sample_test_id()}/results")
+    assert page.status_code == 200
+    assert "Needs revision:</b> Refraction" in page.text
+    assert page.text.index("Aarav Sharma") < page.text.index("Kabir Singh")  # leaderboard order
+    assert "Most common wrong answer" in page.text
+
+
+def test_results_empty_state_and_access(client):
+    with session_scope() as db:
+        teacher = db.scalar(select(Teacher).where(Teacher.email == "demo@test.local"))
+        from app import services
+        new = services.create_test(db, teacher, "Empty", "", 5, [{
+            "text": "Q?", "options": ["a", "b", "c", "d"], "correct_index": 0}])
+        new_id = new.id
+    login(client)
+    assert "No submissions yet" in client.get(f"/teacher/tests/{new_id}/results").text
+    with session_scope() as db:
+        db.add(Teacher(name="Other", email="other2@test.local", password_hash=hash_password("pw")))
+    client.post("/logout", data={"csrf_token": token(client.get("/teacher").text)})
+    login(client, "other2@test.local", "pw")
+    assert client.get(f"/teacher/tests/{new_id}/results").status_code == 404

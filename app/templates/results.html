@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}Results: {{ test.title }} · QuizRoom{% endblock %}
+{% block nav %}{% include "teacher_nav.html" %}{% endblock %}
+{% macro pct_bar(value) -%}
+  <div class="meter {{ 'low' if value is not none and value < 60 else '' }}" role="img" aria-label="{{ value }} percent">
+    <div style="width: {{ value or 0 }}%"></div></div>
+{%- endmacro %}
+{% block content %}
+<p class="crumbs"><a href="/teacher">← All tests</a></p>
+<div class="page-head">
+  <div>
+    <h1>Results: {{ test.title }}</h1>
+    <p class="meta">{{ test.questions | length }} questions · {{ test.duration_minutes }} min ·
+      <a href="{{ edit_url }}">Edit test</a></p>
+  </div>
+  {% if test.is_published %}<button class="btn small secondary" type="button" data-copy="{{ student_link }}">Copy student link</button>{% endif %}
+</div>
+
+{% if r.attempt_count == 0 %}
+<div class="card empty">
+  <h2>No submissions yet</h2>
+  {% if test.is_published %}
+    <p>Share the student link with your class. Results appear here as soon as students submit.</p>
+    <div class="copy-field narrow-field"><code>{{ student_link }}</code>
+      <button class="btn small" type="button" data-copy="{{ student_link }}">Copy</button></div>
+  {% else %}
+    <p>This test is still a draft. <a href="{{ edit_url }}">Publish it</a> to get a student link.</p>
+  {% endif %}
+  {% if in_progress %}<p class="muted small">{{ in_progress }} student{{ '' if in_progress == 1 else 's' }} taking it right now.</p>{% endif %}
+</div>
+{% else %}
+
+<section class="stats">
+  <div class="card stat"><div class="stat-num">{{ r.attempt_count }}</div><div class="muted small">Submissions</div></div>
+  <div class="card stat"><div class="stat-num">{{ r.average_percent }}%</div><div class="muted small">Class average ({{ r.average_score }} / {{ test.questions | length }})</div></div>
+  <div class="card stat"><div class="stat-num">{{ r.highest_percent }}%</div><div class="muted small">Highest</div></div>
+  <div class="card stat"><div class="stat-num">{{ r.lowest_percent }}%</div><div class="muted small">Lowest</div></div>
+</section>
+{% if in_progress %}<p class="muted small">{{ in_progress }} more student{{ '' if in_progress == 1 else 's' }} still taking the test. Refresh to update.</p>{% endif %}
+
+{% if r.weakest_topics %}
+<div class="card callout">
+  <b>Needs revision:</b> {{ r.weakest_topics | join(', ') }}
+  <span class="muted small">(lowest accuracy{{ ', below 60%' if r.per_topic and r.per_topic[0].accuracy_percent < 60 }})</span>
+</div>
+{% endif %}
+
+<div class="results-grid">
+  <section class="card">
+    <h2>Accuracy by topic</h2>
+    <table class="table">
+      <thead><tr><th>Topic</th><th class="num">Qs</th><th class="wide">Accuracy</th></tr></thead>
+      <tbody>
+      {% for t in r.per_topic %}
+        <tr><td>{{ t.topic }}</td><td class="num">{{ t.questions }}</td>
+          <td><div class="meter-row">{{ pct_bar(t.accuracy_percent) }}<span class="num">{{ t.accuracy_percent }}%</span></div></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  <section class="card">
+    <h2>Leaderboard</h2>
+    <p class="muted small">Click a name to see that student's answers.</p>
+    <table class="table">
+      <thead><tr><th>#</th><th>Student</th><th class="num">Score</th></tr></thead>
+      <tbody>
+      {% for s in r.leaderboard %}
+        <tr><td>{{ s.rank }}</td>
+          <td><a href="{{ s.answers_url }}" title="See this student's answers">{{ s.student_name }}</a>
+            <div class="muted small">Roll {{ s.roll_no }} · {{ s.submitted_at | local_time('%d %b, %I:%M %p') }}</div></td>
+          <td class="num"><b>{{ s.score }}/{{ s.total }}</b><div class="muted small">{{ s.percent }}%</div></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+</div>
+
+<section class="card">
+  <h2>Question by question</h2>
+  <p class="muted small">Sorted in test order. Red bars are below 60%: worth going over in class.</p>
+  <div class="q-results">
+  {% for q in r.per_question %}
+    <div class="q-result">
+      <div class="q-result-head">
+        <span class="qnum">Q{{ q.position }}</span>
+        <span class="q-text">{{ q.text }}</span>
+        <span class="badge draft">{{ q.topic }}</span>
+      </div>
+      <div class="meter-row">{{ pct_bar(q.accuracy_percent) }}
+        <span class="num">{% if q.accuracy_percent is none %}n/a{% else %}{{ q.correct }}/{{ q.answered }} · {{ q.accuracy_percent }}%{% endif %}</span></div>
+      <p class="small muted">Answer: <b>{{ q.correct_answer }}</b>
+        {% if q.most_common_wrong_answer %} · Most common wrong answer: <b class="danger-text">{{ q.most_common_wrong_answer }}</b>{% endif %}</p>
+    </div>
+  {% endfor %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}
