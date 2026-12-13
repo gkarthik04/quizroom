@@ -1,19 +1,46 @@
 {% extends "base.html" %}
+{% block title %}QuizRoom: online tests, written by Claude{% endblock %}
 {% block nav %}<a class="btn small" href="{{ '/teacher' if logged_in else '/login' }}">{{ 'Dashboard' if logged_in else 'Teacher login' }}</a>{% endblock %}
 {% block content %}
 <section class="hero">
-  <h1>Claude writes the test.<br>QuizRoom runs it.</h1>
-  <p class="lead">Online tests for tuition teachers and coaching centres. Ask Claude for a test in plain words;
-    QuizRoom hosts it, times it, grades it and shows you where your class struggled.</p>
-  <a class="btn big" href="{{ '/teacher' if logged_in else '/login' }}">{{ 'Go to dashboard' if logged_in else 'Teacher login' }}</a>
+  <div>
+    <h1>Claude writes the test. QuizRoom runs it.</h1>
+    <p class="lead">Timed online tests for tuition teachers and coaching centres. Ask Claude for a test in plain words;
+      QuizRoom hosts it, times it, grades it and shows you exactly where your class struggled.</p>
+    <div class="hero-actions">
+      <a class="btn big" href="{{ '/teacher' if logged_in else '/login' }}">{{ 'Go to dashboard' if logged_in else 'Teacher login' }}</a>
+      <span class="hero-note">Students only need the link.</span>
+    </div>
+  </div>
+
+  <div class="mock" aria-label="Example of a student taking a QuizRoom test">
+    <div class="mock-top">
+      <span class="mock-title">Class 8 Science · Light</span>
+      <span class="mock-time">08:42</span>
+    </div>
+    <p class="mock-q"><span class="qnum">4.</span> A pencil in a glass of water looks bent because of:</p>
+    <div class="choice"><span class="letter">A</span><span>Reflection</span></div>
+    <div class="choice"><span class="letter">B</span><span>Dispersion</span></div>
+    <div class="choice on"><span class="letter">C</span><span>Refraction</span></div>
+    <div class="choice"><span class="letter">D</span><span>Scattering</span></div>
+    <div class="mock-foot">
+      <span class="small muted">4 / 6 answered</span>
+      <div class="meter"><div style="width: 67%"></div></div>
+      <span class="small" style="color: var(--teal); font-weight: 600">Saved</span>
+    </div>
+    <div class="mock-tag">Auto-graded on submit</div>
+  </div>
 </section>
-<section class="steps">
-  <div class="card step"><span class="step-num">1</span><h3>Ask Claude</h3>
-    <p>“Make a 15-minute Class 8 test on light, 10 questions.” Claude writes it and saves it to your QuizRoom.</p></div>
-  <div class="card step"><span class="step-num">2</span><h3>Review &amp; share</h3>
-    <p>Fix any question, then publish and send the link. Students just enter their name and roll number.</p></div>
-  <div class="card step"><span class="step-num">3</span><h3>See results</h3>
-    <p>Auto-graded on submit. Leaderboard, question-by-question accuracy and weakest topics.</p></div>
+
+<section class="band">
+  <div class="steps">
+    <div class="step"><h3>Ask Claude</h3>
+      <p>“Make a 15-minute Class 8 test on light, 10 questions.” Claude writes it and saves it straight into your QuizRoom.</p></div>
+    <div class="step"><h3>Review and share</h3>
+      <p>Fix any question, set the correct answers, publish, and send one link. Students enter a name and roll number.</p></div>
+    <div class="step"><h3>See where they struggled</h3>
+      <p>Graded the moment they submit. Leaderboard, accuracy per question and per topic, and the wrong answer most of them picked.</p></div>
+  </div>
 </section>
-<p class="center muted small students-note">Students: just open the test link your teacher sent you. No account needed.</p>
+<p class="center small students-note">Students: open the test link your teacher sent you. No account needed.</p>
 {% endblock %}
